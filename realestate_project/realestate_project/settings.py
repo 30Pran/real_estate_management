@@ -148,8 +148,6 @@ CACHES = {
 # Email: prints to the terminal while developing
 DEFAULT_FROM_EMAIL = 'noreply@realestatecrm.local'
 # For real SMTP later (Gmail), switch to:
-# EMAIL_HOST = 'smtp.gmail.com'; EMAIL_PORT = 587; EMAIL_USE_TLS = True
-# EMAIL_HOST_USER = 'your@gmail.com'; EMAIL_HOST_PASSWORD = '<app password>'
 
 LOGIN_URL = 'login'
 LOGIN_REDIRECT_URL = 'dashboard'

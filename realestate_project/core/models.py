@@ -1,3 +1,4 @@
+import builtins
 import calendar
 from datetime import date, timedelta
 from django.conf import settings
@@ -105,7 +106,7 @@ class Agreement(models.Model):
             self.end_date = add_months(self.start_date, 11) - timedelta(days=1)
         super().save(*args, **kwargs)
 
-    @property
+    @builtins.property
     def days_left(self):
         if self.end_date:
             return (self.end_date - date.today()).days
