@@ -24,4 +24,7 @@ urlpatterns = [
     path('payments/<int:pk>/edit/', views.payment_edit, name='payment_edit'),
     path('payments/<int:pk>/delete/', views.payment_delete, name='payment_delete'),
     path('payments/<int:pk>/receipt/', views.payment_receipt, name='payment_receipt'),
+
+    path('reminders/run/', views.run_reminders, name='run_reminders'),
+    path('agreements/<int:pk>/renew/', views.agreement_renew, name='agreement_renew'),
 ]

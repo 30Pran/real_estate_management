@@ -18,10 +18,16 @@
 </div></div>
 
 <div class="card">
-  <div class="card-header bg-warning-subtle fw-semibold">Agreements expiring in the next 30 days</div>
+  <div class="card-header bg-warning-subtle d-flex justify-content-between align-items-center">
+    <span class="fw-semibold">Agreements expiring in the next 30 days</span>
+    <form method="post" action="{% url 'run_reminders' %}">
+      {% csrf_token %}
+      <button class="btn btn-sm btn-dark">Send reminders now</button>
+    </form>
+  </div>
   <div class="table-responsive">
     <table class="table mb-0">
-      <thead><tr><th>Property</th><th>Owner</th><th>Tenant</th><th>Ends</th><th>Days left</th></tr></thead>
+      <thead><tr><th>Property</th><th>Owner</th><th>Tenant</th><th>Ends</th><th>Days left</th><th>Reminder</th></tr></thead>
       <tbody>
       {% for a in expiring %}
         <tr>
@@ -30,9 +36,10 @@
           <td>{{ a.party_two.full_name }}</td>
           <td>{{ a.end_date }}</td>
           <td><span class="badge text-bg-danger">{{ a.days_left }}</span></td>
+          <td>{% if a.reminder_sent %}<span class="badge text-bg-success">Sent</span>{% else %}<span class="badge text-bg-secondary">Not sent</span>{% endif %}</td>
         </tr>
       {% empty %}
-        <tr><td colspan="5" class="text-center text-muted py-3">Nothing expiring soon.</td></tr>
+        <tr><td colspan="6" class="text-center text-muted py-3">Nothing expiring soon.</td></tr>
       {% endfor %}
       </tbody>
     </table>

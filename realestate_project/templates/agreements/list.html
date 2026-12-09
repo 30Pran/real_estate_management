@@ -44,6 +44,14 @@
           </td>
           <td>{% if a.agreement_file %}<a href="{{ a.agreement_file.url }}" target="_blank">View</a>{% else %}-{% endif %}</td>
           <td class="text-end text-nowrap">
+            {% if a.agreement_type == 'LEAVE_LICENSE' and a.status == 'ACTIVE' or a.agreement_type == 'LEAVE_LICENSE' and a.status == 'EXPIRED' %}
+            <form method="post" action="{% url 'agreement_renew' a.pk %}" class="d-inline"
+                  onsubmit="return confirm('Renew this agreement for another 11 months?');">
+              {% csrf_token %}
+              <button class="btn btn-sm btn-outline-warning">Renew</button>
+            </form>
+            
+            {% endif %}
             <a href="{% url 'payment_list' %}?agreement={{ a.pk }}" class="btn btn-sm btn-outline-success">Payments</a>
             <a href="{% url 'agreement_edit' a.pk %}" class="btn btn-sm btn-outline-primary">Edit</a>
             <a href="{% url 'agreement_delete' a.pk %}" class="btn btn-sm btn-outline-secondary">Delete</a>

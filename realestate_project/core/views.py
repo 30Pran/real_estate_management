@@ -10,6 +10,7 @@ from xhtml2pdf import pisa
 
 from .forms import CustomerForm, PropertyForm, AgreementForm, PaymentForm
 from .models import Customer, Property, Agreement, Payment
+from .services import refresh_property_status, mark_expired_agreements, send_renewal_reminders
 
 
 @login_required
@@ -140,18 +141,6 @@ def property_delete(request, pk):
         return redirect('property_list')
     return render(request, 'properties/confirm_delete.html', {'prop': prop})
 
-def refresh_property_status(prop):
-    """Derive a property's status from its active agreements."""
-    active = prop.agreements.filter(status='ACTIVE')
-    if active.filter(agreement_type='SALE').exists():
-        prop.status = 'SOLD'
-    elif active.filter(agreement_type='LEAVE_LICENSE').exists():
-        prop.status = 'RENTED'
-    else:
-        prop.status = 'AVAILABLE'
-    prop.save(update_fields=['status'])
-
-
 @login_required
 def agreement_list(request):
     agreements = Agreement.objects.select_related('property', 'party_one', 'party_two')
@@ -184,7 +173,10 @@ def agreement_edit(request, pk):
     old_property_id = agreement.property_id
     form = AgreementForm(request.POST or None, request.FILES or None, instance=agreement)
     if request.method == 'POST' and form.is_valid():
-        agreement = form.save()
+        agreement = form.save(commit=False)
+        if 'end_date' in form.changed_data:
+            agreement.reminder_sent = False      # new end date -> remind again
+        agreement.save()
         refresh_property_status(agreement.property)
         if old_property_id != agreement.property_id:
             refresh_property_status(Property.objects.get(pk=old_property_id))
@@ -275,3 +267,48 @@ def payment_receipt(request, pk):
     if result.err:
         return HttpResponse('Could not generate the PDF receipt.', status=500)
     return response
+
+@login_required
+@require_POST
+def run_reminders(request):
+    expired = mark_expired_agreements()
+    r = send_renewal_reminders()
+    text = (f"{r['agreements']} agreement(s) reminded ({r['sent']} email(s)); "
+            f"{expired} marked expired.")
+    if r['no_email']:
+        text += f" {r['no_email']} skipped: no email address on file."
+    if r['failed']:
+        text += f" {r['failed']} email(s) failed to send."
+    messages.warning(request, text) if (r['no_email'] or r['failed']) else messages.success(request, text)
+    return redirect('dashboard')
+
+
+@login_required
+@require_POST
+def agreement_renew(request, pk):
+    old = get_object_or_404(Agreement, pk=pk)
+    if old.agreement_type != 'LEAVE_LICENSE' or old.status not in ('ACTIVE', 'EXPIRED'):
+        messages.error(request, 'Only Active or Expired Leave & License agreements can be renewed.')
+        return redirect('agreement_list')
+    if Agreement.objects.filter(property=old.property, status='ACTIVE').exclude(pk=old.pk).exists():
+        messages.error(request, 'This property already has another active agreement.')
+        return redirect('agreement_list')
+
+    old.status = 'RENEWED'
+    old.save(update_fields=['status'])
+    new = Agreement.objects.create(
+        agreement_type='LEAVE_LICENSE',
+        property=old.property,
+        party_one=old.party_one,
+        party_two=old.party_two,
+        start_date=old.end_date + timedelta(days=1),
+        monthly_rent=old.monthly_rent,
+        security_deposit=old.security_deposit,
+        status='ACTIVE',
+        created_by=request.user,
+    )
+    refresh_property_status(old.property)
+    messages.success(request,
+        f'Renewed: new agreement #{new.pk} runs {new.start_date} to {new.end_date}. '
+        f'Use Edit to change the rent or upload the signed PDF.')
+    return redirect('agreement_list')
