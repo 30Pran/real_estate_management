@@ -116,3 +116,74 @@ class AccessAndCacheTests(TestCase):
 
         Customer.objects.create(full_name='New Person', customer_type='BUYER', mobile='9000000009')
         self.assertFalse(self.client.get(reverse('customer_list')).context['from_cache'])
+
+class RolesAndRegistrationTests(TestCase):
+    def setUp(self):
+        from django.contrib.auth.models import Group
+        from .permissions import ADMIN_GROUP
+        cache.clear()
+        User = get_user_model()
+        self.admin = User.objects.create_user('boss', password='pass12345')
+        self.admin.groups.add(Group.objects.get_or_create(name=ADMIN_GROUP)[0])
+        self.staff = User.objects.create_user('clerk', password='pass12345')
+        self.customer = Customer.objects.create(
+            full_name='Some Buyer', customer_type='BUYER', mobile='9000000010')
+
+    def signup(self, **overrides):
+        data = {'username': 'newbie', 'first_name': 'New', 'last_name': 'Person',
+                'email': 'newbie@example.com', 'password1': 'Tr1cky-Horse-Battery!',
+                'password2': 'Tr1cky-Horse-Battery!'}
+        data.update(overrides)
+        return self.client.post(reverse('register'), data)
+
+    def test_staff_cannot_delete_or_decide_kyc(self):
+        self.client.login(username='clerk', password='pass12345')
+        self.assertEqual(self.client.post(reverse('customer_delete', args=[self.customer.pk])).status_code, 403)
+        self.assertEqual(self.client.post(reverse('customer_kyc', args=[self.customer.pk, 'APPROVED'])).status_code, 403)
+        self.customer.refresh_from_db()
+        self.assertEqual(self.customer.kyc_status, 'PENDING')
+
+    def test_staff_can_still_add_and_edit(self):
+        self.client.login(username='clerk', password='pass12345')
+        self.assertEqual(self.client.get(reverse('customer_add')).status_code, 200)
+        self.assertEqual(self.client.get(reverse('customer_edit', args=[self.customer.pk])).status_code, 200)
+
+    def test_admin_can_delete(self):
+        self.client.login(username='boss', password='pass12345')
+        self.client.post(reverse('customer_delete', args=[self.customer.pk]))
+        self.assertFalse(Customer.objects.filter(pk=self.customer.pk).exists())
+
+    def test_staff_cannot_open_user_management(self):
+        self.client.login(username='clerk', password='pass12345')
+        self.assertEqual(self.client.get(reverse('user_list')).status_code, 403)
+
+    def test_registration_creates_inactive_account_that_cannot_log_in(self):
+        self.signup()
+        user = get_user_model().objects.get(username='newbie')
+        self.assertFalse(user.is_active)
+        self.assertFalse(self.client.login(username='newbie', password='Tr1cky-Horse-Battery!'))
+
+    def test_admin_approves_registration(self):
+        self.signup()
+        newbie = get_user_model().objects.get(username='newbie')
+        self.client.login(username='boss', password='pass12345')
+        self.client.post(reverse('user_action', args=[newbie.pk, 'approve']))
+        newbie.refresh_from_db()
+        self.assertTrue(newbie.is_active)
+        self.client.logout()
+        self.assertTrue(self.client.login(username='newbie', password='Tr1cky-Horse-Battery!'))
+
+    def test_staff_cannot_approve_users(self):
+        self.signup()
+        newbie = get_user_model().objects.get(username='newbie')
+        self.client.login(username='clerk', password='pass12345')
+        self.assertEqual(self.client.post(reverse('user_action', args=[newbie.pk, 'approve'])).status_code, 403)
+
+    def test_duplicate_email_is_rejected(self):
+        self.signup()
+        self.signup(username='second')
+        self.assertFalse(get_user_model().objects.filter(username='second').exists())
+
+    def test_registration_can_be_switched_off(self):
+        with self.settings(ALLOW_REGISTRATION=False):
+            self.assertEqual(self.client.get(reverse('register')).status_code, 404)

@@ -25,8 +25,7 @@ SECRET_KEY = 'django-insecure-v5(szx4(^skrxi!p3ihsdx3b#)1&m3-qm3^m^z79cf@t(cwsjy
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = True
 
-ALLOWED_HOSTS = []
-
+ALLOWED_HOSTS = ['127.0.0.1', 'localhost']
 
 # Application definition
 
@@ -62,6 +61,7 @@ TEMPLATES = [
                 'django.template.context_processors.request',
                 'django.contrib.auth.context_processors.auth',
                 'django.contrib.messages.context_processors.messages',
+                'core.context_processors.roles',
             ],
         },
     },
@@ -105,8 +105,6 @@ AUTH_PASSWORD_VALIDATORS = [
 
 LANGUAGE_CODE = 'en-us'
 
-TIME_ZONE = 'UTC'
-
 USE_I18N = True
 
 USE_TZ = True
@@ -114,8 +112,6 @@ USE_TZ = True
 
 # Static files (CSS, JavaScript, Images)
 # https://docs.djangoproject.com/en/6.1/howto/static-files/
-
-STATIC_URL = 'static/'
 
 
 # Email
@@ -127,7 +123,6 @@ MAILERS = {
     },
 }
 
-import os
 
 TIME_ZONE = 'Asia/Kolkata'       # replace the default 'UTC'
 
@@ -147,8 +142,10 @@ CACHES = {
 
 # Email: prints to the terminal while developing
 DEFAULT_FROM_EMAIL = 'noreply@realestatecrm.local'
-# For real SMTP later (Gmail), switch to:
 
 LOGIN_URL = 'login'
 LOGIN_REDIRECT_URL = 'dashboard'
 LOGOUT_REDIRECT_URL = 'login'
+
+# Self-registration (new accounts stay inactive until an admin approves them)
+ALLOW_REGISTRATION = True

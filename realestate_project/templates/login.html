@@ -7,7 +7,7 @@
       <div class="card-body p-4">
         <h4 class="mb-3 text-center">Sign in</h4>
         {% if form.errors %}
-          <div class="alert alert-danger">Invalid username or password.</div>
+          <div class="alert alert-danger">Invalid username or password, or your account is still waiting for administrator approval.</div>
         {% endif %}
         <form method="post">
           {% csrf_token %}
@@ -22,6 +22,7 @@
           </div>
           <button class="btn btn-dark w-100">Login</button>
         </form>
+        {% if allow_registration %}<p class="text-center small mt-3 mb-0">New here? <a href="{% url 'register' %}">Create an account</a></p>{% endif %}
       </div>
     </div>
   </div>

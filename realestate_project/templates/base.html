@@ -23,10 +23,11 @@
         <li class="nav-item"><a class="nav-link" href="{% url 'agreement_list' %}">Agreements</a></li>
         <li class="nav-item"><a class="nav-link" href="{% url 'payment_list' %}">Payments</a></li>
         <li class="nav-item"><a class="nav-link" href="{% url 'reports' %}">Reports</a></li>
+        {% if is_admin %}<li class="nav-item"><a class="nav-link" href="{% url 'user_list' %}">Users{% if pending_users %} <span class="badge text-bg-warning">{{ pending_users }}</span>{% endif %}</a></li>{% endif %}
       </ul>
       <form method="post" action="{% url 'logout' %}" class="d-flex align-items-center gap-2">
         {% csrf_token %}
-        <span class="text-white-50 small">{{ user.username }}</span>
+        <span class="text-white-50 small">{{ user.username }} <span class="badge text-bg-secondary">{% if is_admin %}Admin{% else %}Staff{% endif %}</span></span>
         <button class="btn btn-outline-light btn-sm">Logout</button>
       </form>
       {% endif %}

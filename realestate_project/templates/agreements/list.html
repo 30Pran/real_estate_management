@@ -54,7 +54,7 @@
             {% endif %}
             <a href="{% url 'payment_list' %}?agreement={{ a.pk }}" class="btn btn-sm btn-outline-success">Payments</a>
             <a href="{% url 'agreement_edit' a.pk %}" class="btn btn-sm btn-outline-primary">Edit</a>
-            <a href="{% url 'agreement_delete' a.pk %}" class="btn btn-sm btn-outline-secondary">Delete</a>
+            {% if is_admin %}<a href="{% url 'agreement_delete' a.pk %}" class="btn btn-sm btn-outline-secondary">Delete</a>{% endif %}
           </td>
         </tr>
       {% empty %}

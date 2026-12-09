@@ -1,9 +1,12 @@
 from datetime import date, timedelta
 from zipfile import BadZipFile
 
+from django.conf import settings
 from django.contrib import messages
+from django.contrib.auth import get_user_model
 from django.contrib.auth.decorators import login_required
-from django.db.models import Sum, ProtectedError
+from django.contrib.auth.models import Group
+from django.db.models import Q, Sum, ProtectedError
 from django.http import Http404, HttpResponse
 from django.shortcuts import render, redirect, get_object_or_404
 from django.template.loader import get_template
@@ -14,8 +17,9 @@ from xhtml2pdf import pisa
 
 from .bulk_upload import import_customers, template_workbook
 from .exports import EXPORTS, build_workbook
-from .forms import CustomerForm, PropertyForm, AgreementForm, PaymentForm, BulkUploadForm
+from .forms import CustomerForm, PropertyForm, AgreementForm, PaymentForm, BulkUploadForm, RegisterForm
 from .models import Customer, Property, Agreement, Payment
+from .permissions import ADMIN_GROUP, admin_required
 from .services import (refresh_property_status, mark_expired_agreements,
                        send_renewal_reminders, get_customers)
 
@@ -79,7 +83,7 @@ def customer_edit(request, pk):
     return render(request, 'customers/form.html', {'form': form, 'title': 'Edit Customer'})
 
 
-@login_required
+@admin_required
 def customer_delete(request, pk):
     customer = get_object_or_404(Customer, pk=pk)
     if request.method == 'POST':
@@ -92,7 +96,7 @@ def customer_delete(request, pk):
     return render(request, 'customers/confirm_delete.html', {'customer': customer})
 
 
-@login_required
+@admin_required
 @require_POST
 def customer_kyc(request, pk, status):
     customer = get_object_or_404(Customer, pk=pk)
@@ -136,7 +140,7 @@ def property_edit(request, pk):
     return render(request, 'properties/form.html', {'form': form, 'title': 'Edit Property'})
 
 
-@login_required
+@admin_required
 def property_delete(request, pk):
     prop = get_object_or_404(Property, pk=pk)
     if request.method == 'POST':
@@ -192,7 +196,7 @@ def agreement_edit(request, pk):
     return render(request, 'agreements/form.html', {'form': form, 'title': f'Edit Agreement #{pk}'})
 
 
-@login_required
+@admin_required
 def agreement_delete(request, pk):
     agreement = get_object_or_404(Agreement, pk=pk)
     if request.method == 'POST':
@@ -250,7 +254,7 @@ def payment_edit(request, pk):
     return render(request, 'payments/form.html', {'form': form, 'title': f'Edit Payment #{pk}'})
 
 
-@login_required
+@admin_required
 def payment_delete(request, pk):
     payment = get_object_or_404(Payment, pk=pk)
     if request.method == 'POST':
@@ -407,3 +411,57 @@ def customer_upload_template(request):
     response = HttpResponse(template_workbook().getvalue(), content_type=XLSX_TYPE)
     response['Content-Disposition'] = 'attachment; filename="customer_upload_template.xlsx"'
     return response
+
+
+User = get_user_model()
+
+
+def register(request):
+    if not getattr(settings, 'ALLOW_REGISTRATION', True):
+        raise Http404
+    if request.user.is_authenticated:
+        return redirect('dashboard')
+    form = RegisterForm(request.POST or None)
+    if request.method == 'POST' and form.is_valid():
+        user = form.save(commit=False)
+        user.is_active = False            # an admin must approve the account
+        user.save()
+        messages.success(request, 'Registration received. An administrator must approve your '
+                                  'account before you can log in.')
+        return redirect('login')
+    return render(request, 'register.html', {'form': form})
+
+
+@admin_required
+def user_list(request):
+    admin_ids = set(User.objects.filter(Q(is_superuser=True) | Q(groups__name=ADMIN_GROUP))
+                    .values_list('pk', flat=True))
+    rows = [{'u': u, 'is_admin': u.pk in admin_ids}
+            for u in User.objects.order_by('is_active', 'username')]      # pending accounts first
+    return render(request, 'users/list.html', {'rows': rows})
+
+
+@admin_required
+@require_POST
+def user_action(request, pk, action):
+    target = get_object_or_404(User, pk=pk)
+    if target == request.user:
+        messages.error(request, 'You cannot change your own account here.')
+    elif target.is_superuser:
+        messages.error(request, 'Superusers are managed in the Django admin.')
+    else:
+        group, _ = Group.objects.get_or_create(name=ADMIN_GROUP)
+        if action == 'approve':
+            target.is_active = True
+            target.save(update_fields=['is_active'])
+        elif action == 'deactivate':
+            target.is_active = False
+            target.save(update_fields=['is_active'])
+        elif action == 'make_admin':
+            target.groups.add(group)
+        elif action == 'make_staff':
+            target.groups.remove(group)
+        else:
+            raise Http404
+        messages.success(request, f'{target.username}: {action.replace("_", " ")} done.')
+    return redirect('user_list')

@@ -14,11 +14,12 @@ Excel/PDF reports. MCA-I mini project, SIOM Pune (SPPU).
 ## Setup
 ```shell
 python -m venv venv
-venv\Scripts\activate          # Windows  (Mac/Linux: source venv/bin/activate)
+venv\Scripts\activate
 pip install -r requirements.txt
+cd realestate_project
 python manage.py migrate
 python manage.py createsuperuser
-python manage.py seed_demo_data   # optional sample data
+python manage.py seed_demo_data
 python manage.py runserver
 ```
 Open http://127.0.0.1:8000/ and log in.
@@ -37,7 +38,7 @@ python manage.py send_renewal_reminders
 ```
 Marks ended agreements as Expired and emails the tenant and owner 30 days before the end date
 (once per agreement). Emails print to the console by default; configure SMTP in `MAILERS` in
-`realestate_project/settings.py` to send real mail.
+`realestate_project/realestate_project/settings.py.` to send real mail.
 
 ## Tests
 ```shell

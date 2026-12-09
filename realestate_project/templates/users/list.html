@@ -1,0 +1,52 @@
+{% extends 'base.html' %}
+{% block title %}Users{% endblock %}
+{% block content %}
+<h3 class="mb-3">Users</h3>
+<div class="card">
+  <div class="table-responsive">
+    <table class="table align-middle mb-0">
+      <thead><tr><th>Username</th><th>Name</th><th>Email</th><th>Role</th><th>Status</th><th class="text-end">Actions</th></tr></thead>
+      <tbody>
+      {% for row in rows %}
+        {% with u=row.u %}
+        <tr>
+          <td>{{ u.username }}</td>
+          <td>{{ u.get_full_name|default:"-" }}</td>
+          <td>{{ u.email|default:"-" }}</td>
+          <td>{% if row.is_admin %}<span class="badge text-bg-dark">Admin</span>{% else %}<span class="badge text-bg-secondary">Staff</span>{% endif %}
+              {% if u.is_superuser %}<span class="badge text-bg-warning">Superuser</span>{% endif %}</td>
+          <td>{% if u.is_active %}<span class="badge text-bg-success">Active</span>{% else %}<span class="badge text-bg-danger">Pending / inactive</span>{% endif %}</td>
+          <td class="text-end text-nowrap">
+            {% if u == user %}
+              <span class="text-muted small">You</span>
+            {% elif u.is_superuser %}
+              <span class="text-muted small">Manage in Django admin</span>
+            {% else %}
+              {% if not u.is_active %}
+                <form method="post" action="{% url 'user_action' u.pk 'approve' %}" class="d-inline">{% csrf_token %}
+                  <button class="btn btn-sm btn-success">Approve</button></form>
+              {% else %}
+                <form method="post" action="{% url 'user_action' u.pk 'deactivate' %}" class="d-inline">{% csrf_token %}
+                  <button class="btn btn-sm btn-outline-danger">Deactivate</button></form>
+              {% endif %}
+              {% if row.is_admin %}
+                <form method="post" action="{% url 'user_action' u.pk 'make_staff' %}" class="d-inline">{% csrf_token %}
+                  <button class="btn btn-sm btn-outline-secondary">Make Staff</button></form>
+              {% else %}
+                <form method="post" action="{% url 'user_action' u.pk 'make_admin' %}" class="d-inline">{% csrf_token %}
+                  <button class="btn btn-sm btn-outline-primary">Make Admin</button></form>
+              {% endif %}
+            {% endif %}
+          </td>
+        </tr>
+        {% endwith %}
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+<p class="text-muted small mt-3">
+  <strong>Admin</strong>: everything, including deleting records, KYC approval and managing users.
+  <strong>Staff</strong>: add and edit records, record payments, reports, reminders; no deleting, KYC decisions or user management.
+</p>
+{% endblock %}

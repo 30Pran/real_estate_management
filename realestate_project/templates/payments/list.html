@@ -34,7 +34,7 @@
           <td class="text-end text-nowrap">
             <a href="{% url 'payment_receipt' p.pk %}" target="_blank" class="btn btn-sm btn-outline-success">Receipt PDF</a>
             <a href="{% url 'payment_edit' p.pk %}" class="btn btn-sm btn-outline-primary">Edit</a>
-            <a href="{% url 'payment_delete' p.pk %}" class="btn btn-sm btn-outline-secondary">Delete</a>
+            {% if is_admin %}<a href="{% url 'payment_delete' p.pk %}" class="btn btn-sm btn-outline-secondary">Delete</a>{% endif %}
           </td>
         </tr>
       {% empty %}

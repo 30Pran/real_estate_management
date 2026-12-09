@@ -38,12 +38,14 @@
             {% else %}<span class="badge text-bg-warning">Pending</span>{% endif %}
           </td>
           <td class="text-end text-nowrap">
+            {% if is_admin %}
             <form method="post" action="{% url 'customer_kyc' c.pk 'APPROVED' %}" class="d-inline">{% csrf_token %}
               <button class="btn btn-sm btn-outline-success">Approve</button></form>
             <form method="post" action="{% url 'customer_kyc' c.pk 'REJECTED' %}" class="d-inline">{% csrf_token %}
               <button class="btn btn-sm btn-outline-danger">Reject</button></form>
+            {% endif %}
             <a href="{% url 'customer_edit' c.pk %}" class="btn btn-sm btn-outline-primary">Edit</a>
-            <a href="{% url 'customer_delete' c.pk %}" class="btn btn-sm btn-outline-secondary">Delete</a>
+            {% if is_admin %}<a href="{% url 'customer_delete' c.pk %}" class="btn btn-sm btn-outline-secondary">Delete</a>{% endif %}
           </td>
         </tr>
       {% empty %}
