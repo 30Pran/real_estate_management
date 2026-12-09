@@ -1,0 +1,59 @@
+{% extends 'base.html' %}
+{% block title %}Properties{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+  <h3 class="mb-0">Properties</h3>
+  <a href="{% url 'property_add' %}" class="btn btn-dark">+ Add Property</a>
+</div>
+
+<div class="d-flex flex-wrap gap-2 mb-3">
+  <a href="{% url 'property_list' %}" class="btn btn-sm {% if not selected_status %}btn-dark{% else %}btn-outline-dark{% endif %}">All</a>
+  {% for value, label in status_choices %}
+    <a href="?status={{ value }}" class="btn btn-sm {% if selected_status == value %}btn-dark{% else %}btn-outline-dark{% endif %}">{{ label }}</a>
+  {% endfor %}
+  <input id="search" type="search" class="form-control form-control-sm ms-auto" style="max-width:260px"
+         placeholder="Search title, city, owner...">
+</div>
+
+<div class="card">
+  <div class="table-responsive">
+    <table class="table table-hover align-middle mb-0" id="prop-table">
+      <thead><tr><th>Title</th><th>Type</th><th>Owner</th><th>City</th><th>Rent</th><th>Price</th><th>Status</th><th class="text-end">Actions</th></tr></thead>
+      <tbody>
+      {% for p in properties %}
+        <tr>
+          <td>{{ p.title }}</td>
+          <td>{{ p.get_property_type_display }}</td>
+          <td>{{ p.owner.full_name }}</td>
+          <td>{{ p.city }}</td>
+          <td>{% if p.expected_rent %}₹{{ p.expected_rent }}{% else %}-{% endif %}</td>
+          <td>{% if p.expected_price %}₹{{ p.expected_price }}{% else %}-{% endif %}</td>
+          <td>
+            {% if p.status == 'AVAILABLE' %}<span class="badge text-bg-success">Available</span>
+            {% elif p.status == 'RENTED' %}<span class="badge text-bg-primary">Rented</span>
+            {% else %}<span class="badge text-bg-secondary">Sold</span>{% endif %}
+          </td>
+          <td class="text-end text-nowrap">
+            <a href="{% url 'property_edit' p.pk %}" class="btn btn-sm btn-outline-primary">Edit</a>
+            <a href="{% url 'property_delete' p.pk %}" class="btn btn-sm btn-outline-secondary">Delete</a>
+          </td>
+        </tr>
+      {% empty %}
+        <tr><td colspan="8" class="text-center text-muted py-4">No properties yet.</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  document.getElementById('search').addEventListener('input', function (e) {
+    const q = e.target.value.toLowerCase();
+    document.querySelectorAll('#prop-table tbody tr').forEach(function (row) {
+      row.style.display = row.textContent.toLowerCase().includes(q) ? '' : 'none';
+    });
+  });
+</script>
+{% endblock %}

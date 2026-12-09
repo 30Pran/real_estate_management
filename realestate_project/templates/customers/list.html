@@ -1,0 +1,62 @@
+{% extends 'base.html' %}
+{% block title %}Customers{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+  <h3 class="mb-0">Customers</h3>
+  <a href="{% url 'customer_add' %}" class="btn btn-dark">+ Add Customer</a>
+</div>
+
+<div class="d-flex flex-wrap gap-2 mb-3">
+  <a href="{% url 'customer_list' %}" class="btn btn-sm {% if not selected_type %}btn-dark{% else %}btn-outline-dark{% endif %}">All</a>
+  {% for value, label in type_choices %}
+    <a href="?type={{ value }}" class="btn btn-sm {% if selected_type == value %}btn-dark{% else %}btn-outline-dark{% endif %}">{{ label }}</a>
+  {% endfor %}
+  <input id="search" type="search" class="form-control form-control-sm ms-auto" style="max-width:260px"
+         placeholder="Search name, mobile, email...">
+</div>
+
+<div class="card">
+  <div class="table-responsive">
+    <table class="table table-hover align-middle mb-0" id="cust-table">
+      <thead><tr><th>Name</th><th>Type</th><th>Mobile</th><th>Email</th><th>KYC</th><th class="text-end">Actions</th></tr></thead>
+      <tbody>
+      {% for c in customers %}
+        <tr>
+          <td>{{ c.full_name }}</td>
+          <td>{{ c.get_customer_type_display }}</td>
+          <td>{{ c.mobile }}</td>
+          <td>{{ c.email|default:"-" }}</td>
+          <td>
+            {% if c.kyc_status == 'APPROVED' %}<span class="badge text-bg-success">Approved</span>
+            {% elif c.kyc_status == 'REJECTED' %}<span class="badge text-bg-danger">Rejected</span>
+            {% else %}<span class="badge text-bg-warning">Pending</span>{% endif %}
+          </td>
+          <td class="text-end text-nowrap">
+            <form method="post" action="{% url 'customer_kyc' c.pk 'APPROVED' %}" class="d-inline">{% csrf_token %}
+              <button class="btn btn-sm btn-outline-success">Approve</button></form>
+            <form method="post" action="{% url 'customer_kyc' c.pk 'REJECTED' %}" class="d-inline">{% csrf_token %}
+              <button class="btn btn-sm btn-outline-danger">Reject</button></form>
+            <a href="{% url 'customer_edit' c.pk %}" class="btn btn-sm btn-outline-primary">Edit</a>
+            <a href="{% url 'customer_delete' c.pk %}" class="btn btn-sm btn-outline-secondary">Delete</a>
+          </td>
+        </tr>
+      {% empty %}
+        <tr><td colspan="6" class="text-center text-muted py-4">No customers yet.</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  // Instant search: hides rows that don't match what's typed
+  document.getElementById('search').addEventListener('input', function (e) {
+    const q = e.target.value.toLowerCase();
+    document.querySelectorAll('#cust-table tbody tr').forEach(function (row) {
+      row.style.display = row.textContent.toLowerCase().includes(q) ? '' : 'none';
+    });
+  });
+</script>
+{% endblock %}

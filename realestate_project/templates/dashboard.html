@@ -1,0 +1,41 @@
+{% extends 'base.html' %}
+{% block title %}Dashboard{% endblock %}
+{% block content %}
+<h3 class="mb-4">Dashboard</h3>
+<div class="row g-3 mb-4">
+  <div class="col-6 col-lg-3"><div class="card text-center"><div class="card-body">
+    <div class="fs-2 fw-bold">{{ customer_count }}</div><div class="text-muted">Customers</div></div></div></div>
+  <div class="col-6 col-lg-3"><div class="card text-center"><div class="card-body">
+    <div class="fs-2 fw-bold">{{ property_count }}</div><div class="text-muted">Properties</div></div></div></div>
+  <div class="col-6 col-lg-3"><div class="card text-center"><div class="card-body">
+    <div class="fs-2 fw-bold">{{ active_agreements }}</div><div class="text-muted">Active agreements</div></div></div></div>
+  <div class="col-6 col-lg-3"><div class="card text-center"><div class="card-body">
+    <div class="fs-2 fw-bold">{{ pending_kyc }}</div><div class="text-muted">Pending KYC</div></div></div></div>
+</div>
+
+<div class="card mb-4"><div class="card-body">
+  Payments received this month: <strong>₹{{ month_total }}</strong>
+</div></div>
+
+<div class="card">
+  <div class="card-header bg-warning-subtle fw-semibold">Agreements expiring in the next 30 days</div>
+  <div class="table-responsive">
+    <table class="table mb-0">
+      <thead><tr><th>Property</th><th>Owner</th><th>Tenant</th><th>Ends</th><th>Days left</th></tr></thead>
+      <tbody>
+      {% for a in expiring %}
+        <tr>
+          <td>{{ a.property.title }}</td>
+          <td>{{ a.party_one.full_name }}</td>
+          <td>{{ a.party_two.full_name }}</td>
+          <td>{{ a.end_date }}</td>
+          <td><span class="badge text-bg-danger">{{ a.days_left }}</span></td>
+        </tr>
+      {% empty %}
+        <tr><td colspan="5" class="text-center text-muted py-3">Nothing expiring soon.</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}
