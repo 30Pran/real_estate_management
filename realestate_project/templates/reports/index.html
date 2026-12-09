@@ -1,0 +1,45 @@
+{% extends 'base.html' %}
+{% block title %}Reports{% endblock %}
+{% block content %}
+<h3 class="mb-4">Reports</h3>
+
+<div class="row g-4">
+  <div class="col-lg-6">
+    <div class="card h-100"><div class="card-body">
+      <h5>Excel exports</h5>
+      <p class="text-muted small">Downloads an .xlsx file. Aadhaar numbers are masked.</p>
+      <div class="d-flex flex-wrap gap-2">
+        <a class="btn btn-outline-success" href="{% url 'export_excel' 'customers' %}">Customers</a>
+        <a class="btn btn-outline-success" href="{% url 'export_excel' 'properties' %}">Properties</a>
+        <a class="btn btn-outline-success" href="{% url 'export_excel' 'agreements' %}">Agreements</a>
+        <a class="btn btn-outline-success" href="{% url 'export_excel' 'payments' %}">Payments</a>
+        <a class="btn btn-success" href="{% url 'export_excel' 'all' %}">Everything (4 sheets)</a>
+      </div>
+    </div></div>
+  </div>
+
+  <div class="col-lg-6">
+    <div class="card h-100"><div class="card-body">
+      <h5>PDF: Agreements report</h5>
+      <form method="get" action="{% url 'report_agreements_pdf' %}" target="_blank" class="row g-2">
+        <div class="col-8">
+          <select name="status" class="form-select">
+            <option value="">All statuses</option>
+            {% for value, label in status_choices %}<option value="{{ value }}">{{ label }}</option>{% endfor %}
+          </select>
+        </div>
+        <div class="col-4"><button class="btn btn-dark w-100">Generate</button></div>
+      </form>
+
+      <hr>
+      <h5>PDF: Payments report</h5>
+      <form method="get" action="{% url 'report_payments_pdf' %}" target="_blank" class="row g-2">
+        <div class="col-5"><label class="form-label small mb-0">From</label><input type="date" name="from" class="form-control"></div>
+        <div class="col-5"><label class="form-label small mb-0">To</label><input type="date" name="to" class="form-control"></div>
+        <div class="col-2 d-flex align-items-end"><button class="btn btn-dark w-100">Go</button></div>
+      </form>
+      <p class="text-muted small mt-2 mb-0">Leave the dates empty to include all payments.</p>
+    </div></div>
+  </div>
+</div>
+{% endblock %}

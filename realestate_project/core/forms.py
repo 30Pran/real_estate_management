@@ -167,3 +167,19 @@ class PaymentForm(forms.ModelForm):
                         f'Brokerage total would exceed the agreed ₹{agreement.brokerage_amount} '
                         f'(already paid ₹{already}).')
         return cleaned
+
+class BulkUploadForm(forms.Form):
+    file = forms.FileField(label='Excel file (.xlsx)')
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields['file'].widget.attrs['class'] = 'form-control'
+        self.fields['file'].widget.attrs['accept'] = '.xlsx'
+
+    def clean_file(self):
+        f = self.cleaned_data['file']
+        if not f.name.lower().endswith('.xlsx'):
+            raise forms.ValidationError('Please upload an .xlsx file.')
+        if f.size > 2 * 1024 * 1024:
+            raise forms.ValidationError('File must be under 2 MB.')
+        return f

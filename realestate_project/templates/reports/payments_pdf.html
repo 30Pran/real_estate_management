@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <style>
+    @page { size: a4 portrait; margin: 1.5cm; }
+    body { font-family: Helvetica, Arial, sans-serif; font-size: 10px; color: #222; }
+    h1 { font-size: 18px; margin-bottom: 2px; }
+    h2 { font-size: 13px; margin-top: 18px; }
+    .meta { color: #666; margin-bottom: 12px; }
+    table { width: 100%; border-collapse: collapse; }
+    th { background-color: #343a40; color: #ffffff; padding: 5px; text-align: left; }
+    td { border-bottom: 1px solid #bbbbbb; padding: 5px; }
+    .total td { font-weight: bold; border-top: 2px solid #333333; }
+  </style>
+</head>
+<body>
+  <h1>Payments Report</h1>
+  <div class="meta">
+    Period: {% if start %}{{ start }}{% else %}start{% endif %} to {% if end %}{{ end }}{% else %}today{% endif %}
+    &nbsp;|&nbsp; Generated: {{ generated }}
+  </div>
+
+  <table repeat="1">
+    <tr><th>Receipt</th><th>Date</th><th>Agreement</th><th>Paid by</th><th>Type</th><th>Mode</th><th>Amount</th></tr>
+    {% for p in payments %}
+    <tr>
+      <td>RCPT-{{ p.pk|stringformat:"05d" }}</td>
+      <td>{{ p.payment_date }}</td>
+      <td>#{{ p.agreement.pk }} {{ p.agreement.property.title }}</td>
+      <td>{{ p.agreement.party_two.full_name }}</td>
+      <td>{{ p.get_payment_type_display }}</td>
+      <td>{{ p.get_mode_display }}</td>
+      <td>Rs. {{ p.amount }}</td>
+    </tr>
+    {% endfor %}
+    <tr class="total"><td colspan="6">Total</td><td>Rs. {{ total }}</td></tr>
+  </table>
+
+  {% if by_type %}
+  <h2>Totals by payment type</h2>
+  <table>
+    {% for label, amount in by_type %}
+    <tr><td>{{ label }}</td><td>Rs. {{ amount }}</td></tr>
+    {% endfor %}
+  </table>
+  {% endif %}
+</body>
+</html>

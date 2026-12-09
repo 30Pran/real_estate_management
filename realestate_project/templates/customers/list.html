@@ -2,8 +2,14 @@
 {% block title %}Customers{% endblock %}
 {% block content %}
 <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
-  <h3 class="mb-0">Customers</h3>
-  <a href="{% url 'customer_add' %}" class="btn btn-dark">+ Add Customer</a>
+  <div>
+    <h3 class="mb-0">Customers</h3>
+    <small class="text-muted">{% if from_cache %}Served from cache{% else %}Loaded from database{% endif %}</small>
+  </div>
+  <div class="d-flex gap-2">
+    <a href="{% url 'customer_upload' %}" class="btn btn-outline-dark">Bulk upload</a>
+    <a href="{% url 'customer_add' %}" class="btn btn-dark">+ Add Customer</a>
+  </div>
 </div>
 
 <div class="d-flex flex-wrap gap-2 mb-3">

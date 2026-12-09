@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <style>
+    @page { size: a4 landscape; margin: 1.5cm; }
+    body { font-family: Helvetica, Arial, sans-serif; font-size: 10px; color: #222; }
+    h1 { font-size: 18px; margin-bottom: 2px; }
+    .meta { color: #666; margin-bottom: 12px; }
+    table { width: 100%; border-collapse: collapse; }
+    th { background-color: #343a40; color: #ffffff; padding: 5px; text-align: left; }
+    td { border-bottom: 1px solid #bbbbbb; padding: 5px; }
+  </style>
+</head>
+<body>
+  <h1>Agreements Report</h1>
+  <div class="meta">Status: {{ status_label }} &nbsp;|&nbsp; Generated: {{ generated }} &nbsp;|&nbsp; Total: {{ agreements|length }}</div>
+  <table repeat="1">
+    <tr><th>No.</th><th>Type</th><th>Property</th><th>Owner / Seller</th><th>Tenant / Buyer</th><th>Start</th><th>End</th><th>Amount</th><th>Status</th></tr>
+    {% for a in agreements %}
+    <tr>
+      <td>#{{ a.pk }}</td>
+      <td>{{ a.get_agreement_type_display }}</td>
+      <td>{{ a.property.title }}</td>
+      <td>{{ a.party_one.full_name }}</td>
+      <td>{{ a.party_two.full_name }}</td>
+      <td>{{ a.start_date }}</td>
+      <td>{{ a.end_date|default:"-" }}</td>
+      <td>{% if a.agreement_type == 'SALE' %}Rs. {{ a.sale_amount }}{% else %}Rs. {{ a.monthly_rent }}/mo{% endif %}</td>
+      <td>{{ a.get_status_display }}</td>
+    </tr>
+    {% endfor %}
+  </table>
+</body>
+</html>

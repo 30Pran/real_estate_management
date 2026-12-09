@@ -1,0 +1,48 @@
+{% extends 'base.html' %}
+{% block title %}Bulk Upload Customers{% endblock %}
+{% block content %}
+<h3 class="mb-3">Bulk upload customers</h3>
+
+<div class="card mb-4"><div class="card-body">
+  <p class="mb-2">Upload an <strong>.xlsx</strong> file with this header row (maximum 1000 rows, 2 MB):</p>
+  <code>Full Name | Type | Mobile | Email | Address | Aadhaar | PAN</code>
+  <p class="mt-2 mb-3 text-muted small">
+    Type must be Owner, Tenant, Buyer or Seller. Rows are validated one by one: invalid rows are reported,
+    duplicates (same mobile and type) are skipped, and the rest are imported with KYC <em>Pending</em>.
+  </p>
+  <a href="{% url 'customer_upload_template' %}" class="btn btn-sm btn-outline-secondary mb-3">Download template</a>
+
+  <form method="post" enctype="multipart/form-data" class="row g-2">
+    {% csrf_token %}
+    <div class="col-md-8">
+      {{ form.file }}
+      {% for error in form.file.errors %}<div class="text-danger small">{{ error }}</div>{% endfor %}
+    </div>
+    <div class="col-md-4">
+      <button class="btn btn-dark">Upload</button>
+      <a href="{% url 'customer_list' %}" class="btn btn-outline-secondary">Back</a>
+    </div>
+  </form>
+</div></div>
+
+{% if result %}
+<div class="card">
+  <div class="card-header fw-semibold">Result</div>
+  <div class="card-body">
+    <p class="mb-1"><span class="badge text-bg-success">{{ result.created }}</span> imported</p>
+    <p class="mb-1"><span class="badge text-bg-secondary">{{ result.duplicates }}</span> skipped as duplicates</p>
+    <p class="mb-3"><span class="badge text-bg-danger">{{ result.errors|length }}</span> rows with errors</p>
+    {% if result.errors %}
+    <table class="table table-sm">
+      <thead><tr><th style="width:90px">Row</th><th>Problem</th></tr></thead>
+      <tbody>
+      {% for row, problem in result.errors %}
+        <tr><td>{{ row }}</td><td>{{ problem }}</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    {% endif %}
+  </div>
+</div>
+{% endif %}
+{% endblock %}

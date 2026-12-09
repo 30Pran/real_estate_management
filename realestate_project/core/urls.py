@@ -27,4 +27,11 @@ urlpatterns = [
 
     path('reminders/run/', views.run_reminders, name='run_reminders'),
     path('agreements/<int:pk>/renew/', views.agreement_renew, name='agreement_renew'),
+
+    path('customers/upload/', views.customer_upload, name='customer_upload'),
+    path('customers/upload/template/', views.customer_upload_template, name='customer_upload_template'),
+    path('reports/', views.reports_home, name='reports'),
+    path('reports/export/<str:kind>/', views.export_excel, name='export_excel'),
+    path('reports/agreements-pdf/', views.report_agreements_pdf, name='report_agreements_pdf'),
+    path('reports/payments-pdf/', views.report_payments_pdf, name='report_payments_pdf'),
 ]

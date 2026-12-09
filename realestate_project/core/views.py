@@ -1,16 +1,23 @@
 from datetime import date, timedelta
+from zipfile import BadZipFile
+
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.db.models import Sum, ProtectedError
-from django.http import HttpResponse
+from django.http import Http404, HttpResponse
 from django.shortcuts import render, redirect, get_object_or_404
 from django.template.loader import get_template
+from django.utils.dateparse import parse_date
 from django.views.decorators.http import require_POST
+from openpyxl.utils.exceptions import InvalidFileException
 from xhtml2pdf import pisa
 
-from .forms import CustomerForm, PropertyForm, AgreementForm, PaymentForm
+from .bulk_upload import import_customers, template_workbook
+from .exports import EXPORTS, build_workbook
+from .forms import CustomerForm, PropertyForm, AgreementForm, PaymentForm, BulkUploadForm
 from .models import Customer, Property, Agreement, Payment
-from .services import refresh_property_status, mark_expired_agreements, send_renewal_reminders
+from .services import (refresh_property_status, mark_expired_agreements,
+                       send_renewal_reminders, get_customers)
 
 
 @login_required
@@ -38,16 +45,16 @@ def dashboard(request):
 
 @login_required
 def customer_list(request):
-    customers = Customer.objects.all()
     ctype = request.GET.get('type', '')
-    if ctype in dict(Customer.TYPE_CHOICES):
-        customers = customers.filter(customer_type=ctype)
+    if ctype not in dict(Customer.TYPE_CHOICES):
+        ctype = ''
+    customers, from_cache = get_customers(ctype)
     return render(request, 'customers/list.html', {
         'customers': customers,
+        'from_cache': from_cache,
         'type_choices': Customer.TYPE_CHOICES,
         'selected_type': ctype,
     })
-
 
 @login_required
 def customer_add(request):
@@ -312,3 +319,91 @@ def agreement_renew(request, pk):
         f'Renewed: new agreement #{new.pk} runs {new.start_date} to {new.end_date}. '
         f'Use Edit to change the rent or upload the signed PDF.')
     return redirect('agreement_list')
+
+XLSX_TYPE = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+
+
+def render_pdf(template_name, context, filename):
+    html = get_template(template_name).render(context)
+    response = HttpResponse(content_type='application/pdf')
+    response['Content-Disposition'] = f'inline; filename="{filename}"'
+    result = pisa.CreatePDF(html, dest=response)
+    if result.err:
+        return HttpResponse('Could not generate the PDF.', status=500)
+    return response
+
+
+def _date_param(request, name):
+    try:
+        return parse_date(request.GET.get(name, ''))
+    except ValueError:
+        return None
+
+
+@login_required
+def reports_home(request):
+    return render(request, 'reports/index.html', {'status_choices': Agreement.STATUS_CHOICES})
+
+
+@login_required
+def export_excel(request, kind):
+    if kind != 'all' and kind not in EXPORTS:
+        raise Http404
+    buffer = build_workbook(kind)
+    response = HttpResponse(buffer.getvalue(), content_type=XLSX_TYPE)
+    response['Content-Disposition'] = f'attachment; filename="{kind}_{date.today():%Y%m%d}.xlsx"'
+    return response
+
+
+@login_required
+def report_agreements_pdf(request):
+    agreements = Agreement.objects.select_related('property', 'party_one', 'party_two')
+    status = request.GET.get('status', '')
+    label = dict(Agreement.STATUS_CHOICES).get(status, 'All')
+    if status in dict(Agreement.STATUS_CHOICES):
+        agreements = agreements.filter(status=status)
+    return render_pdf('reports/agreements_pdf.html',
+                      {'agreements': agreements, 'status_label': label, 'generated': date.today()},
+                      'agreements_report.pdf')
+
+
+@login_required
+def report_payments_pdf(request):
+    payments = Payment.objects.select_related('agreement__property', 'agreement__party_two')
+    start, end = _date_param(request, 'from'), _date_param(request, 'to')
+    if start:
+        payments = payments.filter(payment_date__gte=start)
+    if end:
+        payments = payments.filter(payment_date__lte=end)
+    total = payments.aggregate(t=Sum('amount'))['t'] or 0
+    labels = dict(Payment.TYPE_CHOICES)
+    by_type = [(labels[row['payment_type']], row['total'])
+               for row in payments.values('payment_type')
+                                  .annotate(total=Sum('amount')).order_by('payment_type')]
+    return render_pdf('reports/payments_pdf.html', {
+        'payments': payments, 'total': total, 'by_type': by_type,
+        'start': start, 'end': end, 'generated': date.today(),
+    }, 'payments_report.pdf')
+
+
+@login_required
+def customer_upload(request):
+    form = BulkUploadForm(request.POST or None, request.FILES or None)
+    result = None
+    if request.method == 'POST' and form.is_valid():
+        try:
+            result = import_customers(form.cleaned_data['file'], request.user)
+            if result['created']:
+                messages.success(request, f"{result['created']} customer(s) imported.")
+        except ValueError as exc:
+            form.add_error('file', str(exc))
+        except (BadZipFile, InvalidFileException):
+            form.add_error('file', 'This does not look like a valid .xlsx file.')
+    return render(request, 'customers/upload.html', {'form': form, 'result': result})
+
+
+@login_required
+def customer_upload_template(request):
+    response = HttpResponse(template_workbook().getvalue(), content_type=XLSX_TYPE)
+    response['Content-Disposition'] = 'attachment; filename="customer_upload_template.xlsx"'
+    return response

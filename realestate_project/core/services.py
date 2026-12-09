@@ -1,8 +1,9 @@
 from datetime import date, timedelta
 from django.conf import settings
+from django.core.cache import cache
 from django.core.mail import send_mail
 
-from .models import Agreement
+from .models import Agreement, Customer
 
 REMINDER_DAYS = 30
 
@@ -84,3 +85,29 @@ def send_renewal_reminders(days=REMINDER_DAYS):
             result['agreements'] += 1
             result['sent'] += delivered
     return result
+
+# ---------- Customer list cache (LocMemCache) ----------
+CUSTOMER_CACHE_TTL = 300  # seconds
+
+
+def _customer_key(ctype):
+    return f'customers:{ctype or "all"}'
+
+
+def get_customers(ctype=''):
+    """Return (customers, from_cache). Cached per customer type for 5 minutes."""
+    key = _customer_key(ctype)
+    data = cache.get(key)
+    if data is not None:
+        return data, True
+    qs = Customer.objects.all()
+    if ctype:
+        qs = qs.filter(customer_type=ctype)
+    data = list(qs)
+    cache.set(key, data, CUSTOMER_CACHE_TTL)
+    return data, False
+
+
+def invalidate_customer_cache():
+    keys = [_customer_key('')] + [_customer_key(v) for v, _ in Customer.TYPE_CHOICES]
+    cache.delete_many(keys)
