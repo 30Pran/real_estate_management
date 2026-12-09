@@ -1,6 +1,8 @@
 import re
 from django import forms
-from .models import Customer, Property
+from django.core.files.uploadedfile import UploadedFile
+from django.db.models import Q
+from .models import Customer, Property, Agreement
 
 
 class CustomerForm(forms.ModelForm):
@@ -57,4 +59,67 @@ class PropertyForm(forms.ModelForm):
             value = cleaned.get(name)
             if value is not None and value < 0:
                 self.add_error(name, 'Value cannot be negative.')
+        return cleaned
+
+class AgreementForm(forms.ModelForm):
+    class Meta:
+        model = Agreement
+        fields = ['agreement_type', 'property', 'party_one', 'party_two',
+                  'start_date', 'end_date', 'monthly_rent', 'security_deposit',
+                  'sale_amount', 'brokerage_amount', 'status', 'agreement_file']
+        widgets = {
+            'start_date': forms.DateInput(attrs={'type': 'date'}, format='%Y-%m-%d'),
+            'end_date': forms.DateInput(attrs={'type': 'date'}, format='%Y-%m-%d'),
+        }
+        labels = {
+            'party_one': 'Owner / Seller',
+            'party_two': 'Tenant / Buyer',
+            'agreement_file': 'Signed agreement (PDF)',
+        }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        approved = Q(kyc_status='APPROVED')
+        keep_p1 = Q(pk=self.instance.party_one_id) if self.instance.pk else Q(pk__in=[])
+        keep_p2 = Q(pk=self.instance.party_two_id) if self.instance.pk else Q(pk__in=[])
+        self.fields['party_one'].queryset = Customer.objects.filter(
+            (approved & Q(customer_type__in=['OWNER', 'SELLER'])) | keep_p1)
+        self.fields['party_two'].queryset = Customer.objects.filter(
+            (approved & Q(customer_type__in=['TENANT', 'BUYER'])) | keep_p2)
+        self.fields['end_date'].required = False
+        self.fields['end_date'].help_text = 'Auto-filled as start + 11 months - 1 day for Leave & License.'
+        for field in self.fields.values():
+            field.widget.attrs['class'] = (
+                'form-select' if isinstance(field.widget, forms.Select) else 'form-control'
+            )
+
+    def clean_agreement_file(self):
+        f = self.cleaned_data.get('agreement_file')
+        if isinstance(f, UploadedFile):          # only validate a new upload
+            if not f.name.lower().endswith('.pdf'):
+                raise forms.ValidationError('Only PDF files are allowed.')
+            if f.size > 5 * 1024 * 1024:
+                raise forms.ValidationError('File must be under 5 MB.')
+        return f
+
+    def clean(self):
+        cleaned = super().clean()
+        atype = cleaned.get('agreement_type')
+        prop = cleaned.get('property')
+        p1 = cleaned.get('party_one')
+        start = cleaned.get('start_date')
+        end = cleaned.get('end_date')
+
+        if atype == 'LEAVE_LICENSE' and not cleaned.get('monthly_rent'):
+            self.add_error('monthly_rent', 'Monthly rent is required for Leave & License.')
+        if atype == 'SALE' and not cleaned.get('sale_amount'):
+            self.add_error('sale_amount', 'Sale amount is required for a Sale agreement.')
+        if start and end and end < start:
+            self.add_error('end_date', 'End date cannot be before the start date.')
+        if prop and p1 and prop.owner_id != p1.pk:
+            self.add_error('party_one', 'This person is not the owner of the selected property.')
+        if prop and cleaned.get('status') == 'ACTIVE':
+            clash = Agreement.objects.filter(property=prop, status='ACTIVE').exclude(pk=self.instance.pk)
+            if clash.exists():
+                self.add_error('property', 'This property already has an active agreement.')
         return cleaned

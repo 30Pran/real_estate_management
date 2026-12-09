@@ -5,7 +5,7 @@ from django.db.models import Sum, ProtectedError
 from django.shortcuts import render, redirect, get_object_or_404
 from django.views.decorators.http import require_POST
 
-from .forms import CustomerForm, PropertyForm
+from .forms import CustomerForm, PropertyForm, AgreementForm
 from .models import Customer, Property, Agreement, Payment
 
 
@@ -136,3 +136,67 @@ def property_delete(request, pk):
             messages.error(request, 'Cannot delete: this property has agreements linked to it.')
         return redirect('property_list')
     return render(request, 'properties/confirm_delete.html', {'prop': prop})
+
+def refresh_property_status(prop):
+    """Derive a property's status from its active agreements."""
+    active = prop.agreements.filter(status='ACTIVE')
+    if active.filter(agreement_type='SALE').exists():
+        prop.status = 'SOLD'
+    elif active.filter(agreement_type='LEAVE_LICENSE').exists():
+        prop.status = 'RENTED'
+    else:
+        prop.status = 'AVAILABLE'
+    prop.save(update_fields=['status'])
+
+
+@login_required
+def agreement_list(request):
+    agreements = Agreement.objects.select_related('property', 'party_one', 'party_two')
+    status = request.GET.get('status', '')
+    if status in dict(Agreement.STATUS_CHOICES):
+        agreements = agreements.filter(status=status)
+    return render(request, 'agreements/list.html', {
+        'agreements': agreements,
+        'status_choices': Agreement.STATUS_CHOICES,
+        'selected_status': status,
+    })
+
+
+@login_required
+def agreement_add(request):
+    form = AgreementForm(request.POST or None, request.FILES or None)
+    if request.method == 'POST' and form.is_valid():
+        agreement = form.save(commit=False)
+        agreement.created_by = request.user
+        agreement.save()
+        refresh_property_status(agreement.property)
+        messages.success(request, f'Agreement #{agreement.pk} created.')
+        return redirect('agreement_list')
+    return render(request, 'agreements/form.html', {'form': form, 'title': 'New Agreement'})
+
+
+@login_required
+def agreement_edit(request, pk):
+    agreement = get_object_or_404(Agreement, pk=pk)
+    old_property_id = agreement.property_id
+    form = AgreementForm(request.POST or None, request.FILES or None, instance=agreement)
+    if request.method == 'POST' and form.is_valid():
+        agreement = form.save()
+        refresh_property_status(agreement.property)
+        if old_property_id != agreement.property_id:
+            refresh_property_status(Property.objects.get(pk=old_property_id))
+        messages.success(request, f'Agreement #{agreement.pk} updated.')
+        return redirect('agreement_list')
+    return render(request, 'agreements/form.html', {'form': form, 'title': f'Edit Agreement #{pk}'})
+
+
+@login_required
+def agreement_delete(request, pk):
+    agreement = get_object_or_404(Agreement, pk=pk)
+    if request.method == 'POST':
+        prop = agreement.property
+        agreement.delete()
+        refresh_property_status(prop)
+        messages.success(request, 'Agreement deleted.')
+        return redirect('agreement_list')
+    return render(request, 'agreements/confirm_delete.html', {'agreement': agreement})

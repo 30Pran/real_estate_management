@@ -8,8 +8,14 @@ urlpatterns = [
     path('customers/<int:pk>/edit/', views.customer_edit, name='customer_edit'),
     path('customers/<int:pk>/delete/', views.customer_delete, name='customer_delete'),
     path('customers/<int:pk>/kyc/<str:status>/', views.customer_kyc, name='customer_kyc'),
+
     path('properties/', views.property_list, name='property_list'),
     path('properties/add/', views.property_add, name='property_add'),
     path('properties/<int:pk>/edit/', views.property_edit, name='property_edit'),
     path('properties/<int:pk>/delete/', views.property_delete, name='property_delete'),
+    
+    path('agreements/', views.agreement_list, name='agreement_list'),
+    path('agreements/add/', views.agreement_add, name='agreement_add'),
+    path('agreements/<int:pk>/edit/', views.agreement_edit, name='agreement_edit'),
+    path('agreements/<int:pk>/delete/', views.agreement_delete, name='agreement_delete'),
 ]

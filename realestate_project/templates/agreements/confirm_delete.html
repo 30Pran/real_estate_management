@@ -1,0 +1,13 @@
+{% extends 'base.html' %}
+{% block title %}Delete Agreement{% endblock %}
+{% block content %}
+<div class="card"><div class="card-body">
+  <h5>Delete Agreement <strong>#{{ agreement.pk }}</strong> ({{ agreement.property.title }})?</h5>
+  <p class="text-muted">All payments logged against this agreement will be deleted too. This cannot be undone.</p>
+  <form method="post">
+    {% csrf_token %}
+    <button class="btn btn-danger">Yes, delete</button>
+    <a href="{% url 'agreement_list' %}" class="btn btn-outline-secondary">Cancel</a>
+  </form>
+</div></div>
+{% endblock %}
