@@ -1,8 +1,9 @@
 import re
+from datetime import date
 from django import forms
 from django.core.files.uploadedfile import UploadedFile
-from django.db.models import Q
-from .models import Customer, Property, Agreement
+from django.db.models import Q, Sum
+from .models import Customer, Property, Agreement, Payment
 
 
 class CustomerForm(forms.ModelForm):
@@ -122,4 +123,47 @@ class AgreementForm(forms.ModelForm):
             clash = Agreement.objects.filter(property=prop, status='ACTIVE').exclude(pk=self.instance.pk)
             if clash.exists():
                 self.add_error('property', 'This property already has an active agreement.')
+        return cleaned
+
+class PaymentForm(forms.ModelForm):
+    class Meta:
+        model = Payment
+        fields = ['agreement', 'payment_type', 'amount', 'payment_date',
+                  'mode', 'reference_no', 'remarks']
+        widgets = {
+            'payment_date': forms.DateInput(attrs={'type': 'date'}, format='%Y-%m-%d'),
+        }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields['agreement'].queryset = Agreement.objects.select_related('property')
+        self.fields['payment_date'].initial = date.today()
+        for field in self.fields.values():
+            field.widget.attrs['class'] = (
+                'form-select' if isinstance(field.widget, forms.Select) else 'form-control'
+            )
+
+    def clean(self):
+        cleaned = super().clean()
+        agreement = cleaned.get('agreement')
+        ptype = cleaned.get('payment_type')
+        amount = cleaned.get('amount')
+
+        if amount is not None and amount <= 0:
+            self.add_error('amount', 'Amount must be greater than zero.')
+
+        if agreement and ptype:
+            if ptype in ('RENT', 'DEPOSIT') and agreement.agreement_type != 'LEAVE_LICENSE':
+                self.add_error('payment_type', 'Rent and deposit apply only to Leave & License agreements.')
+            if ptype == 'SALE' and agreement.agreement_type != 'SALE':
+                self.add_error('payment_type', 'Sale installments apply only to Sale agreements.')
+            if ptype == 'BROKERAGE' and amount and agreement.brokerage_amount:
+                already = (agreement.payments
+                           .filter(payment_type='BROKERAGE')
+                           .exclude(pk=self.instance.pk)
+                           .aggregate(t=Sum('amount'))['t'] or 0)
+                if already + amount > agreement.brokerage_amount:
+                    self.add_error('amount',
+                        f'Brokerage total would exceed the agreed ₹{agreement.brokerage_amount} '
+                        f'(already paid ₹{already}).')
         return cleaned

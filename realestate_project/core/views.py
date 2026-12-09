@@ -2,10 +2,13 @@ from datetime import date, timedelta
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.db.models import Sum, ProtectedError
+from django.http import HttpResponse
 from django.shortcuts import render, redirect, get_object_or_404
+from django.template.loader import get_template
 from django.views.decorators.http import require_POST
+from xhtml2pdf import pisa
 
-from .forms import CustomerForm, PropertyForm, AgreementForm
+from .forms import CustomerForm, PropertyForm, AgreementForm, PaymentForm
 from .models import Customer, Property, Agreement, Payment
 
 
@@ -200,3 +203,75 @@ def agreement_delete(request, pk):
         messages.success(request, 'Agreement deleted.')
         return redirect('agreement_list')
     return render(request, 'agreements/confirm_delete.html', {'agreement': agreement})
+
+@login_required
+def payment_list(request):
+    payments = Payment.objects.select_related(
+        'agreement__property', 'agreement__party_two', 'received_by')
+    agreement_id = request.GET.get('agreement', '')
+    ptype = request.GET.get('type', '')
+    if agreement_id.isdigit():
+        payments = payments.filter(agreement_id=agreement_id)
+    if ptype in dict(Payment.TYPE_CHOICES):
+        payments = payments.filter(payment_type=ptype)
+    total = payments.aggregate(t=Sum('amount'))['t'] or 0
+    return render(request, 'payments/list.html', {
+        'payments': payments,
+        'type_choices': Payment.TYPE_CHOICES,
+        'selected_type': ptype,
+        'agreement_id': agreement_id if agreement_id.isdigit() else '',
+        'total': total,
+    })
+
+
+@login_required
+def payment_add(request):
+    initial = {}
+    agreement_id = request.GET.get('agreement', '')
+    if agreement_id.isdigit():
+        initial['agreement'] = int(agreement_id)
+    form = PaymentForm(request.POST or None, initial=initial)
+    if request.method == 'POST' and form.is_valid():
+        payment = form.save(commit=False)
+        payment.received_by = request.user
+        payment.save()
+        messages.success(request, f'Payment of ₹{payment.amount} recorded.')
+        return redirect('payment_list')
+    return render(request, 'payments/form.html', {'form': form, 'title': 'Record Payment'})
+
+
+@login_required
+def payment_edit(request, pk):
+    payment = get_object_or_404(Payment, pk=pk)
+    form = PaymentForm(request.POST or None, instance=payment)
+    if request.method == 'POST' and form.is_valid():
+        form.save()
+        messages.success(request, 'Payment updated.')
+        return redirect('payment_list')
+    return render(request, 'payments/form.html', {'form': form, 'title': f'Edit Payment #{pk}'})
+
+
+@login_required
+def payment_delete(request, pk):
+    payment = get_object_or_404(Payment, pk=pk)
+    if request.method == 'POST':
+        payment.delete()
+        messages.success(request, 'Payment deleted.')
+        return redirect('payment_list')
+    return render(request, 'payments/confirm_delete.html', {'payment': payment})
+
+
+@login_required
+def payment_receipt(request, pk):
+    payment = get_object_or_404(
+        Payment.objects.select_related(
+            'agreement__property', 'agreement__party_one',
+            'agreement__party_two', 'received_by'),
+        pk=pk)
+    html = get_template('payments/receipt.html').render({'p': payment})
+    response = HttpResponse(content_type='application/pdf')
+    response['Content-Disposition'] = f'inline; filename="receipt_{payment.pk:05d}.pdf"'
+    result = pisa.CreatePDF(html, dest=response)
+    if result.err:
+        return HttpResponse('Could not generate the PDF receipt.', status=500)
+    return response

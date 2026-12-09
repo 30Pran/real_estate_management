@@ -13,9 +13,15 @@ urlpatterns = [
     path('properties/add/', views.property_add, name='property_add'),
     path('properties/<int:pk>/edit/', views.property_edit, name='property_edit'),
     path('properties/<int:pk>/delete/', views.property_delete, name='property_delete'),
-    
+
     path('agreements/', views.agreement_list, name='agreement_list'),
     path('agreements/add/', views.agreement_add, name='agreement_add'),
     path('agreements/<int:pk>/edit/', views.agreement_edit, name='agreement_edit'),
     path('agreements/<int:pk>/delete/', views.agreement_delete, name='agreement_delete'),
+
+    path('payments/', views.payment_list, name='payment_list'),
+    path('payments/add/', views.payment_add, name='payment_add'),
+    path('payments/<int:pk>/edit/', views.payment_edit, name='payment_edit'),
+    path('payments/<int:pk>/delete/', views.payment_delete, name='payment_delete'),
+    path('payments/<int:pk>/receipt/', views.payment_receipt, name='payment_receipt'),
 ]

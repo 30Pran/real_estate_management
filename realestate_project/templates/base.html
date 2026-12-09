@@ -21,6 +21,7 @@
         <li class="nav-item"><a class="nav-link" href="{% url 'customer_list' %}">Customers</a></li>
         <li class="nav-item"><a class="nav-link" href="{% url 'property_list' %}">Properties</a></li>
         <li class="nav-item"><a class="nav-link" href="{% url 'agreement_list' %}">Agreements</a></li>
+        <li class="nav-item"><a class="nav-link" href="{% url 'payment_list' %}">Payments</a></li>
       </ul>
       <form method="post" action="{% url 'logout' %}" class="d-flex align-items-center gap-2">
         {% csrf_token %}

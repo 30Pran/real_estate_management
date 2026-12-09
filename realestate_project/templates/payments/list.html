@@ -1,0 +1,61 @@
+{% extends 'base.html' %}
+{% block title %}Payments{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+  <h3 class="mb-0">Payments{% if agreement_id %} <small class="text-muted">(Agreement #{{ agreement_id }})</small>{% endif %}</h3>
+  <a href="{% url 'payment_add' %}{% if agreement_id %}?agreement={{ agreement_id }}{% endif %}" class="btn btn-dark">+ Record Payment</a>
+</div>
+
+<div class="d-flex flex-wrap gap-2 mb-3">
+  <a href="?{% if agreement_id %}agreement={{ agreement_id }}{% endif %}" class="btn btn-sm {% if not selected_type %}btn-dark{% else %}btn-outline-dark{% endif %}">All</a>
+  {% for value, label in type_choices %}
+    <a href="?type={{ value }}{% if agreement_id %}&agreement={{ agreement_id }}{% endif %}" class="btn btn-sm {% if selected_type == value %}btn-dark{% else %}btn-outline-dark{% endif %}">{{ label }}</a>
+  {% endfor %}
+  {% if agreement_id %}<a href="{% url 'payment_list' %}" class="btn btn-sm btn-outline-secondary">Show all agreements</a>{% endif %}
+  <input id="search" type="search" class="form-control form-control-sm ms-auto" style="max-width:260px"
+         placeholder="Search payments...">
+</div>
+
+<div class="card">
+  <div class="table-responsive">
+    <table class="table table-hover align-middle mb-0" id="pay-table">
+      <thead><tr><th>Receipt</th><th>Date</th><th>Agreement</th><th>Paid by</th><th>Type</th><th>Amount</th><th>Mode</th><th>Reference</th><th class="text-end">Actions</th></tr></thead>
+      <tbody>
+      {% for p in payments %}
+        <tr>
+          <td>RCPT-{{ p.pk|stringformat:"05d" }}</td>
+          <td>{{ p.payment_date }}</td>
+          <td>#{{ p.agreement.pk }} - {{ p.agreement.property.title }}</td>
+          <td>{{ p.agreement.party_two.full_name }}</td>
+          <td>{{ p.get_payment_type_display }}</td>
+          <td>₹{{ p.amount }}</td>
+          <td>{{ p.get_mode_display }}</td>
+          <td>{{ p.reference_no|default:"-" }}</td>
+          <td class="text-end text-nowrap">
+            <a href="{% url 'payment_receipt' p.pk %}" target="_blank" class="btn btn-sm btn-outline-success">Receipt PDF</a>
+            <a href="{% url 'payment_edit' p.pk %}" class="btn btn-sm btn-outline-primary">Edit</a>
+            <a href="{% url 'payment_delete' p.pk %}" class="btn btn-sm btn-outline-secondary">Delete</a>
+          </td>
+        </tr>
+      {% empty %}
+        <tr><td colspan="9" class="text-center text-muted py-4">No payments recorded.</td></tr>
+      {% endfor %}
+      </tbody>
+      {% if payments %}
+      <tfoot><tr class="table-light"><th colspan="5" class="text-end">Total</th><th colspan="4">₹{{ total }}</th></tr></tfoot>
+      {% endif %}
+    </table>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  document.getElementById('search').addEventListener('input', function (e) {
+    const q = e.target.value.toLowerCase();
+    document.querySelectorAll('#pay-table tbody tr').forEach(function (row) {
+      row.style.display = row.textContent.toLowerCase().includes(q) ? '' : 'none';
+    });
+  });
+</script>
+{% endblock %}

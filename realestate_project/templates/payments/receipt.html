@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <style>
+    @page { size: A4; margin: 2cm; }
+    body { font-family: Helvetica, Arial, sans-serif; font-size: 12px; color: #222; }
+    h1 { text-align: center; font-size: 22px; margin-bottom: 0; }
+    .sub { text-align: center; color: #666; margin-bottom: 20px; }
+    table { width: 100%; border-collapse: collapse; }
+    td, th { border: 1px solid #999; padding: 7px; text-align: left; }
+    th { background-color: #eeeeee; width: 35%; }
+    .amount { font-size: 16px; font-weight: bold; }
+    .sign { margin-top: 60px; text-align: right; }
+    .note { margin-top: 30px; font-size: 10px; color: #777; text-align: center; }
+  </style>
+</head>
+<body>
+  <h1>PAYMENT RECEIPT</h1>
+  <div class="sub">Real Estate Agreement &amp; Client Management System</div>
+
+  <table>
+    <tr><th>Receipt No.</th><td>RCPT-{{ p.pk|stringformat:"05d" }}</td></tr>
+    <tr><th>Date</th><td>{{ p.payment_date }}</td></tr>
+    <tr><th>Agreement</th><td>#{{ p.agreement.pk }} ({{ p.agreement.get_agreement_type_display }})</td></tr>
+    <tr><th>Property</th><td>{{ p.agreement.property.title }}, {{ p.agreement.property.city }}</td></tr>
+    <tr><th>Owner / Seller</th><td>{{ p.agreement.party_one.full_name }}</td></tr>
+    <tr><th>Received from (Tenant / Buyer)</th><td>{{ p.agreement.party_two.full_name }}</td></tr>
+    <tr><th>Payment type</th><td>{{ p.get_payment_type_display }}</td></tr>
+    <tr><th>Amount</th><td class="amount">Rs. {{ p.amount }}</td></tr>
+    <tr><th>Mode</th><td>{{ p.get_mode_display }}{% if p.reference_no %} (Ref: {{ p.reference_no }}){% endif %}</td></tr>
+    {% if p.remarks %}<tr><th>Remarks</th><td>{{ p.remarks }}</td></tr>{% endif %}
+    <tr><th>Received by</th><td>{{ p.received_by.username|default:"-" }}</td></tr>
+  </table>
+
+  <div class="sign">Authorised Signature</div>
+  <div class="note">This is a computer-generated receipt.</div>
+</body>
+</html>
