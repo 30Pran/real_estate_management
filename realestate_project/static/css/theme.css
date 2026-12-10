@@ -1,0 +1,214 @@
+:root {
+  --color-primary: #0D9488;
+  --color-secondary: #0F172A;
+  --color-background: #FFFAF6;
+  --color-heading: #B4C5D3;
+  --color-body: #AFA7A0;
+  --color-link: #BE7C7B;
+  --color-button: #3C8190;
+  --color-text-primary: #0F172A;
+  --color-text-readable: #514B46;
+  --color-text-muted: #817A73;
+  --color-surface: #FFFFFF;
+  --color-surface-secondary: #F4F0EB;
+  --color-border: #E7DED7;
+  --color-teal-light: #D9F0EC;
+  --color-teal-hover: #0B7F75;
+  --color-button-hover: #326F7B;
+  --color-link-hover: #9F6262;
+  --font-heading: "Playfair Display", Georgia, serif;
+  --font-body: "Public Sans", Arial, sans-serif;
+  --bs-body-bg: var(--color-background);
+  --bs-body-color: var(--color-text-readable);
+  --bs-primary: var(--color-primary);
+  --bs-secondary: var(--color-secondary);
+  --bs-link-color: var(--color-link);
+  --bs-border-color: var(--color-border);
+}
+
+body {
+  background-color: var(--color-background);
+  color: var(--color-text-readable);
+  font-family: var(--font-body);
+}
+
+.bg-light {
+  background-color: var(--color-background) !important;
+}
+
+h1, h2, h3, h4, h5, h6,
+.card-title,
+.modal-title,
+.navbar-brand {
+  color: var(--color-text-primary);
+  font-family: var(--font-heading);
+}
+
+.card-header,
+.modal-header {
+  color: var(--color-heading);
+  background-color: var(--color-secondary);
+  border-color: var(--color-border);
+  font-family: var(--font-heading);
+}
+
+p, label, td, th,
+.form-control, .form-select,
+.dropdown-menu, .table,
+.small, small {
+  color: var(--color-text-readable);
+  font-family: var(--font-body);
+}
+
+.text-muted {
+  color: var(--color-text-muted) !important;
+}
+
+a {
+  color: var(--color-link);
+}
+
+a:hover, a:focus {
+  color: var(--color-link-hover);
+}
+
+.navbar,
+.navbar.bg-dark,
+.bg-dark {
+  background-color: var(--color-secondary) !important;
+}
+
+.navbar,
+.navbar .navbar-brand,
+.navbar .nav-link,
+.navbar-text,
+.dropdown-menu,
+.dropdown-item,
+.nav-link {
+  font-family: var(--font-body);
+}
+
+.navbar .navbar-brand {
+  color: var(--color-heading);
+  font-family: var(--font-heading);
+}
+
+.navbar .nav-link {
+  color: var(--color-link);
+}
+
+.navbar .nav-link:hover,
+.navbar .nav-link:focus,
+.navbar .nav-link.active {
+  color: var(--color-primary);
+}
+
+.navbar .text-white-50 {
+  color: var(--color-body) !important;
+}
+
+.card,
+.modal-content,
+.dropdown-menu,
+.form-control,
+.form-select,
+.list-group-item {
+  background-color: var(--color-surface);
+  border-color: var(--color-border);
+  color: var(--color-text-readable);
+}
+
+.table,
+.table th,
+.table td {
+  border-color: var(--color-border);
+  color: var(--color-text-readable);
+  font-family: var(--font-body);
+}
+
+.table th,
+.table thead th {
+  color: var(--color-text-primary);
+  font-family: var(--font-heading);
+}
+
+.table-light,
+.bg-warning-subtle {
+  background-color: var(--color-surface-secondary) !important;
+  color: var(--color-text-primary);
+}
+
+.btn,
+button,
+.badge,
+.form-label,
+.dropdown-item {
+  font-family: var(--font-body);
+}
+
+.btn-dark,
+.btn-primary,
+.btn-outline-dark,
+.btn-outline-primary,
+.btn-light,
+.btn-outline-light {
+  background-color: var(--color-button);
+  border-color: var(--color-button);
+  color: var(--color-surface);
+}
+
+.btn-dark:hover,
+.btn-dark:focus,
+.btn-primary:hover,
+.btn-primary:focus,
+.btn-outline-dark:hover,
+.btn-outline-dark:focus,
+.btn-outline-primary:hover,
+.btn-outline-primary:focus,
+.btn-light:hover,
+.btn-light:focus,
+.btn-outline-light:hover,
+.btn-outline-light:focus {
+  background-color: var(--color-button-hover);
+  border-color: var(--color-button-hover);
+  color: var(--color-surface);
+}
+
+.btn-secondary,
+.btn-outline-secondary {
+  background-color: var(--color-secondary);
+  border-color: var(--color-secondary);
+  color: var(--color-heading);
+}
+
+.btn-secondary:hover,
+.btn-secondary:focus,
+.btn-outline-secondary:hover,
+.btn-outline-secondary:focus {
+  background-color: var(--color-text-primary);
+  border-color: var(--color-text-primary);
+  color: var(--color-heading);
+}
+
+.text-bg-secondary,
+.badge.text-bg-secondary {
+  background-color: var(--color-secondary) !important;
+  color: var(--color-heading) !important;
+}
+
+.form-control:focus,
+.form-select:focus,
+.btn:focus,
+.btn-close:focus,
+.form-check-input:focus {
+  border-color: var(--color-primary);
+  box-shadow: 0 0 0 0.25rem rgba(13, 148, 136, 0.25);
+}
+
+.alert-primary,
+.alert-secondary,
+.alert-light {
+  background-color: var(--color-surface-secondary);
+  color: var(--color-text-readable);
+  border-color: var(--color-border);
+}
